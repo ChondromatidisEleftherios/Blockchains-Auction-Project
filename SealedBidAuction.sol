@@ -12,6 +12,7 @@ contract SealedBidAuction is ISealedBidAuction {
     struct Auction{
         uint256 id;
         uint256 startingBid;
+        uint256 startTime;
         uint256 biddingDuration;
         uint256 revealDuration;
         uint256 finalizationDuration;
@@ -25,10 +26,20 @@ contract SealedBidAuction is ISealedBidAuction {
 
     struct Bid{
         bytes32 commitment;
+        uint256 commitmentTimestamp;
     }
 
-    Auction[] auctionsList;
+    struct Deposit{
+        uint256 totalAmount;
+    }
 
+    mapping (address => mapping(uint256 => Bid)) userBiddings;
+
+    mapping(address => mapping(uint256 => Deposit)) userDeposits;
+
+    mapping (address => uint256) withdrawableBalances;
+
+    Auction[] auctionsList;
 
     function owner() external view returns (address){
         return contractOwner;
@@ -69,10 +80,28 @@ contract SealedBidAuction is ISealedBidAuction {
         auction.biddingDuration = biddingDuration;
         auction.revealDuration = revealDuration;
         auction.finalizationDuration = finalizationDuration;
+        auction.startTime = block.timestamp;
+        auction.biddingDeadline = auction.startTime + auction.biddingDuration;
+
     }
 
     function commitBid(bytes32 commitment) external payable{
-
+       Auction storage currentAuction = getCurrentAuction();
+        if (msg.sender == contractOwner){
+            revert();
+        }
+        if (currentAuction.phase != Phase.Bidding){
+            revert();
+        }
+        if(block.timestamp >= currentAuction.biddingDeadline){
+            revert();
+        }
+        if (msg.value != currentAuction.startingBid){
+            revert();
+        }
+        userBiddings[msg.sender][currentAuction.id].commitment = commitment; 
+        userBiddings[msg.sender][currentAuction.id].commitmentTimestamp = block.timestamp; 
+        userDeposits[msg.sender][currentAuction.id].totalAmount =  userDeposits[msg.sender][currentAuction.id].totalAmount + msg.value;
     }
 
     function revealBid(uint256 amount, bytes32 secret) external{
@@ -113,6 +142,13 @@ contract SealedBidAuction is ISealedBidAuction {
         }
         Auction memory lastAuction = auctionsList[auctionsList.length-1];
         return lastAuction.id;
+    }
+
+    function getCurrentAuction() private view returns(Auction storage){
+        if (auctionsList.length != 0){
+            return auctionsList[auctionsList.length - 1];
+        }
+        revert();
     }
 
     constructor(){
