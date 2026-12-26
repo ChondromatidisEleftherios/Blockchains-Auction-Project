@@ -35,7 +35,11 @@ contract SealedBidAuction is ISealedBidAuction {
     }
 
     function auctionId() external view returns (uint256){
-
+        if (auctionsList.length == 0){
+            return 0;
+        }
+        Auction memory lastAuction = auctionsList[auctionsList.length-1];
+        return lastAuction.id;
     }
 
      function startAuction(
@@ -47,7 +51,7 @@ contract SealedBidAuction is ISealedBidAuction {
         if (msg.sender != contractOwner){
             revert();
         }
-        if (auctionsList.length > 1){
+        if (auctionsList.length >= 1){
             Auction memory lastAuction = auctionsList[auctionsList.length - 1];
             if (lastAuction.phase != Phase.Failed && lastAuction.phase != Phase.Successful){
                 revert();
@@ -57,14 +61,14 @@ contract SealedBidAuction is ISealedBidAuction {
         if(startingBid <=0 || biddingDuration <= 0 || revealDuration <= 0 || finalizationDuration <= 0){
             revert();
         }
+        uint256 newId = getLastAuctionId() + 1;
         Auction storage auction = auctionsList.push();
-        auction.id = getLastAuctionId() + 1;
+        auction.id = newId;
         auction.startingBid = startingBid;
         auction.phase = Phase.Bidding;
         auction.biddingDuration = biddingDuration;
         auction.revealDuration = revealDuration;
         auction.finalizationDuration = finalizationDuration;
-        console.log(auctionsList.length);
     }
 
     function commitBid(bytes32 commitment) external payable{
@@ -103,9 +107,12 @@ contract SealedBidAuction is ISealedBidAuction {
 
     }
 
-    function getLastAuctionId() private view returns (uint256){
-        uint256 lastId = auctionsList.length;
-        return lastId;
+    function getLastAuctionId() private view returns(uint256){
+        if (auctionsList.length == 0){
+            return 0;
+        }
+        Auction memory lastAuction = auctionsList[auctionsList.length-1];
+        return lastAuction.id;
     }
 
     constructor(){
@@ -113,3 +120,4 @@ contract SealedBidAuction is ISealedBidAuction {
     }
 
 }
+
