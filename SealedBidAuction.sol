@@ -1,0 +1,115 @@
+// SPDX-License-Identifier: AUEB
+pragma solidity 0.8.24;
+
+import "./ISealedBidAuction.sol";
+
+import "hardhat/console.sol";
+
+contract SealedBidAuction is ISealedBidAuction {
+
+    address private contractOwner;
+
+    struct Auction{
+        uint256 id;
+        uint256 startingBid;
+        uint256 biddingDuration;
+        uint256 revealDuration;
+        uint256 finalizationDuration;
+        uint256 biddingDeadline;
+        uint256 revealDeadline;
+        uint256 paymentDeadline;
+        address winner;
+        uint256 winningBid;
+        Phase phase;
+    }
+
+    struct Bid{
+        bytes32 commitment;
+    }
+
+    Auction[] auctionsList;
+
+
+    function owner() external view returns (address){
+        return contractOwner;
+    }
+
+    function auctionId() external view returns (uint256){
+
+    }
+
+     function startAuction(
+        uint256 startingBid,
+        uint256 biddingDuration,
+        uint256 revealDuration,
+        uint256 finalizationDuration
+    ) external{
+        if (msg.sender != contractOwner){
+            revert();
+        }
+        if (auctionsList.length > 1){
+            Auction memory lastAuction = auctionsList[auctionsList.length - 1];
+            if (lastAuction.phase != Phase.Failed && lastAuction.phase != Phase.Successful){
+                revert();
+            }
+
+        }
+        if(startingBid <=0 || biddingDuration <= 0 || revealDuration <= 0 || finalizationDuration <= 0){
+            revert();
+        }
+        Auction storage auction = auctionsList.push();
+        auction.id = getLastAuctionId() + 1;
+        auction.startingBid = startingBid;
+        auction.phase = Phase.Bidding;
+        auction.biddingDuration = biddingDuration;
+        auction.revealDuration = revealDuration;
+        auction.finalizationDuration = finalizationDuration;
+        console.log(auctionsList.length);
+    }
+
+    function commitBid(bytes32 commitment) external payable{
+
+    }
+
+    function revealBid(uint256 amount, bytes32 secret) external{
+
+    }
+
+    function finalize() external{
+
+    }
+
+    function payWinningBid() external payable{
+
+    }
+
+    function withdraw() external{
+
+    }
+
+    function withdrawableBalance(address account) external view returns (uint256){
+
+    }
+
+    function getAuction(uint256 id) external view returns (
+        uint256 startingBid,
+        uint256 biddingDeadline,
+        uint256 revealDeadline,
+        uint256 paymentDeadline,
+        address winner,
+        uint256 winningBid,
+        Phase phase
+    ){
+
+    }
+
+    function getLastAuctionId() private view returns (uint256){
+        uint256 lastId = auctionsList.length;
+        return lastId;
+    }
+
+    constructor(){
+        contractOwner = msg.sender;
+    }
+
+}
