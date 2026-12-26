@@ -19,14 +19,17 @@ contract SealedBidAuction is ISealedBidAuction {
         uint256 biddingDeadline;
         uint256 revealDeadline;
         uint256 paymentDeadline;
-        address winner;
+        address winnerAddress;
         uint256 winningBid;
         Phase phase;
+        bool finalizeIsCalled;
     }
 
     struct Bid{
         bytes32 commitment;
         uint256 commitmentTimestamp;
+        bool revealedOnTime;
+        uint256 revealedAmount;
     }
 
     struct Deposit{
@@ -82,7 +85,7 @@ contract SealedBidAuction is ISealedBidAuction {
         auction.finalizationDuration = finalizationDuration;
         auction.startTime = block.timestamp;
         auction.biddingDeadline = auction.startTime + auction.biddingDuration;
-
+        auction.revealDeadline = auction.biddingDeadline + auction.revealDuration;
     }
 
     function commitBid(bytes32 commitment) external payable{
@@ -104,12 +107,53 @@ contract SealedBidAuction is ISealedBidAuction {
         userDeposits[msg.sender][currentAuction.id].totalAmount =  userDeposits[msg.sender][currentAuction.id].totalAmount + msg.value;
     }
 
-    function revealBid(uint256 amount, bytes32 secret) external{
+    function revealBid(uint256 amount, bytes32 secret, bytes32 salt) external{
 
+        //TODO: 1. Ελεγξε αν ο χρηστης ειχε κανει commitment στη προηγουμενη φαση (bidding phase)
+        //2. Σκεψου αν γινεται να αλλαξεις το array για τα auctions σε mapping
+        //3. Κάνε manual δοκιμές
+        //4. Κάνε unit tests (βρες τροπο)
+
+        Auction storage currentAuction = getCurrentAuction();
+        if (msg.sender == contractOwner){
+            revert();
+        }
+
+        if ((block.timestamp < currentAuction.biddingDeadline)){
+            revert();
+        }
+
+        if (currentAuction.finalizeIsCalled){
+            revert();
+        }
+
+        currentAuction.phase = Phase.Revealing;
+        
+        if(userBiddings[msg.sender][currentAuction.id].revealedOnTime == true){
+            revert();
+        }
+
+        bytes32 revealHash = keccak256(abi.encode(currentAuction.id, msg.sender, amount, secret, salt));
+
+        console.logBytes32(revealHash);
+        
+        if (revealHash != userBiddings[msg.sender][currentAuction.id].commitment){
+            revert();
+        }
+        console.log("yes");
+        if (currentAuction.startingBid > amount){
+            revert();
+        }
+        userBiddings[msg.sender][currentAuction.id].revealedOnTime = true;
+        userBiddings[msg.sender][currentAuction.id].revealedAmount = amount;
     }
 
     function finalize() external{
-
+        Auction storage currentAuction = getCurrentAuction();
+        //Γιάννη κάνε και τους άλλους ελέγχους που λέει η εκφώνηση
+        if (!currentAuction.finalizeIsCalled){
+            currentAuction.finalizeIsCalled = true;
+        }
     }
 
     function payWinningBid() external payable{
@@ -133,6 +177,7 @@ contract SealedBidAuction is ISealedBidAuction {
         uint256 winningBid,
         Phase phase
     ){
+        
 
     }
 
@@ -156,4 +201,3 @@ contract SealedBidAuction is ISealedBidAuction {
     }
 
 }
-
