@@ -2,7 +2,6 @@
 pragma solidity 0.8.24;
 
 import "./ISealedBidAuction.sol";
-
 import "hardhat/console.sol";
 
 contract SealedBidAuction is ISealedBidAuction {
@@ -23,11 +22,12 @@ contract SealedBidAuction is ISealedBidAuction {
         uint256 winningBid;
         Phase phase;
         bool finalizeIsCalled;
+        uint256 commitmentCounter;
     }
 
     struct Bid{
         bytes32 commitment;
-        uint256 commitmentTimestamp;
+        uint256 commitmentNumber;
         bool revealedOnTime;
         uint256 revealedAmount;
     }
@@ -52,6 +52,7 @@ contract SealedBidAuction is ISealedBidAuction {
         if (auctionsList.length == 0){
             return 0;
         }
+
         Auction memory lastAuction = auctionsList[auctionsList.length-1];
         return lastAuction.id;
     }
@@ -65,6 +66,7 @@ contract SealedBidAuction is ISealedBidAuction {
         if (msg.sender != contractOwner){
             revert();
         }
+
         if (auctionsList.length >= 1){
             Auction memory lastAuction = auctionsList[auctionsList.length - 1];
             if (lastAuction.phase != Phase.Failed && lastAuction.phase != Phase.Successful){
@@ -72,9 +74,11 @@ contract SealedBidAuction is ISealedBidAuction {
             }
 
         }
+
         if(startingBid <=0 || biddingDuration <= 0 || revealDuration <= 0 || finalizationDuration <= 0){
             revert();
         }
+
         uint256 newId = getLastAuctionId() + 1;
         Auction storage auction = auctionsList.push();
         auction.id = newId;
@@ -93,28 +97,33 @@ contract SealedBidAuction is ISealedBidAuction {
         if (msg.sender == contractOwner){
             revert();
         }
+
         if (currentAuction.phase != Phase.Bidding){
             revert();
         }
+
         if(block.timestamp >= currentAuction.biddingDeadline){
             revert();
         }
+
         if (msg.value != currentAuction.startingBid){
             revert();
         }
+
         userBiddings[msg.sender][currentAuction.id].commitment = commitment; 
-        userBiddings[msg.sender][currentAuction.id].commitmentTimestamp = block.timestamp; 
+        currentAuction.commitmentCounter = currentAuction.commitmentCounter + 1; 
+        userBiddings[msg.sender][currentAuction.id].commitmentNumber = currentAuction.commitmentCounter; 
         userDeposits[msg.sender][currentAuction.id].totalAmount =  userDeposits[msg.sender][currentAuction.id].totalAmount + msg.value;
     }
 
     function revealBid(uint256 amount, bytes32 secret, bytes32 salt) external{
 
-        //TODO: 1. Ελεγξε αν ο χρηστης ειχε κανει commitment στη προηγουμενη φαση (bidding phase)
         //2. Σκεψου αν γινεται να αλλαξεις το array για τα auctions σε mapping
-        //3. Κάνε manual δοκιμές
-        //4. Κάνε unit tests (βρες τροπο)
 
         Auction storage currentAuction = getCurrentAuction();
+
+        console.log("1");
+
         if (msg.sender == contractOwner){
             revert();
         }
@@ -127,8 +136,10 @@ contract SealedBidAuction is ISealedBidAuction {
             revert();
         }
 
-        currentAuction.phase = Phase.Revealing;
-        
+        if(userBiddings[msg.sender][currentAuction.id].commitment == 0){
+            revert();
+        }
+
         if(userBiddings[msg.sender][currentAuction.id].revealedOnTime == true){
             revert();
         }
@@ -140,10 +151,11 @@ contract SealedBidAuction is ISealedBidAuction {
         if (revealHash != userBiddings[msg.sender][currentAuction.id].commitment){
             revert();
         }
-        console.log("yes");
+
         if (currentAuction.startingBid > amount){
             revert();
         }
+        currentAuction.phase = Phase.Revealing;
         userBiddings[msg.sender][currentAuction.id].revealedOnTime = true;
         userBiddings[msg.sender][currentAuction.id].revealedAmount = amount;
     }
@@ -151,6 +163,11 @@ contract SealedBidAuction is ISealedBidAuction {
     function finalize() external{
         Auction storage currentAuction = getCurrentAuction();
         //Γιάννη κάνε και τους άλλους ελέγχους που λέει η εκφώνηση
+
+        if ((block.timestamp < currentAuction.revealDeadline)){
+            revert();
+        }
+
         if (!currentAuction.finalizeIsCalled){
             currentAuction.finalizeIsCalled = true;
         }
@@ -185,6 +202,7 @@ contract SealedBidAuction is ISealedBidAuction {
         if (auctionsList.length == 0){
             return 0;
         }
+
         Auction memory lastAuction = auctionsList[auctionsList.length-1];
         return lastAuction.id;
     }
@@ -193,6 +211,7 @@ contract SealedBidAuction is ISealedBidAuction {
         if (auctionsList.length != 0){
             return auctionsList[auctionsList.length - 1];
         }
+
         revert();
     }
 
@@ -201,3 +220,4 @@ contract SealedBidAuction is ISealedBidAuction {
     }
 
 }
+
