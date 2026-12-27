@@ -142,8 +142,6 @@ contract SealedBidAuction is ISealedBidAuction {
         }
 
         bytes32 revealHash = keccak256(abi.encode(currentAuction.id, msg.sender, amount, secret, salt));
-
-        console.logBytes32(revealHash);
         
         if (revealHash != userBiddings[msg.sender][currentAuction.id].commitment){
             revert();
@@ -165,9 +163,6 @@ contract SealedBidAuction is ISealedBidAuction {
             currentAuction.winnerAddress = msg.sender;
             currentAuction.winnerCommitmentNumber = userBiddings[msg.sender][currentAuction.id].commitmentNumber;
         }
-        console.log(currentAuction.winnerCommitmentNumber);
-        console.log(currentAuction.winnerAddress);
-
     }
 
     function finalize() external{
