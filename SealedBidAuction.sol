@@ -142,6 +142,8 @@ contract SealedBidAuction is ISealedBidAuction {
         }
 
         bytes32 revealHash = keccak256(abi.encode(currentAuction.id, msg.sender, amount, secret, salt));
+
+        console.logBytes32(revealHash);
         
         if (revealHash != userBiddings[msg.sender][currentAuction.id].commitment){
             revert();
@@ -163,6 +165,9 @@ contract SealedBidAuction is ISealedBidAuction {
             currentAuction.winnerAddress = msg.sender;
             currentAuction.winnerCommitmentNumber = userBiddings[msg.sender][currentAuction.id].commitmentNumber;
         }
+        console.log(currentAuction.winnerCommitmentNumber);
+        console.log(currentAuction.winnerAddress);
+
     }
 
     function finalize() external{
@@ -199,8 +204,8 @@ contract SealedBidAuction is ISealedBidAuction {
         uint256 winningBid,
         Phase phase
     ){
-        
-
+        //ΘΑ ΤΟ ΚΑΝΩ ΕΓΩ ΓΙΑΝΝΗ!!!
+        //TODO: Να βαλω συνθηκη ωστε να μη μπορει κανενας να δει τον winner ΠΡΙΝ να κληθει η finalized (μεχρι να γινει αυτο, θα γυρναει 0 στον winner και το winningBid)
     }
 
     function getLastAuctionId() private view returns(uint256){
@@ -225,3 +230,4 @@ contract SealedBidAuction is ISealedBidAuction {
     }
 
 }
+
