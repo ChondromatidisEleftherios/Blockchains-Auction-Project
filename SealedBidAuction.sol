@@ -20,6 +20,7 @@ contract SealedBidAuction is ISealedBidAuction {
         uint256 paymentDeadline;
         address winnerAddress;
         uint256 winningBid;
+        uint256 winnerCommitmentNumber;
         Phase phase;
         bool finalizeIsCalled;
         uint256 commitmentCounter;
@@ -118,11 +119,7 @@ contract SealedBidAuction is ISealedBidAuction {
 
     function revealBid(uint256 amount, bytes32 secret, bytes32 salt) external{
 
-        //2. Σκεψου αν γινεται να αλλαξεις το array για τα auctions σε mapping
-
         Auction storage currentAuction = getCurrentAuction();
-
-        console.log("1");
 
         if (msg.sender == contractOwner){
             revert();
@@ -158,6 +155,19 @@ contract SealedBidAuction is ISealedBidAuction {
         currentAuction.phase = Phase.Revealing;
         userBiddings[msg.sender][currentAuction.id].revealedOnTime = true;
         userBiddings[msg.sender][currentAuction.id].revealedAmount = amount;
+
+        if (userBiddings[msg.sender][currentAuction.id].revealedAmount > currentAuction.winningBid){
+            currentAuction.winningBid = userBiddings[msg.sender][currentAuction.id].revealedAmount;
+            currentAuction.winnerAddress = msg.sender;
+            currentAuction.winnerCommitmentNumber = userBiddings[msg.sender][currentAuction.id].commitmentNumber;
+        }
+        else if ((userBiddings[msg.sender][currentAuction.id].revealedAmount == currentAuction.winningBid) && ((userBiddings[msg.sender][currentAuction.id].commitmentNumber < currentAuction.winnerCommitmentNumber))){
+            currentAuction.winnerAddress = msg.sender;
+            currentAuction.winnerCommitmentNumber = userBiddings[msg.sender][currentAuction.id].commitmentNumber;
+        }
+        console.log(currentAuction.winnerCommitmentNumber);
+        console.log(currentAuction.winnerAddress);
+
     }
 
     function finalize() external{
@@ -220,4 +230,3 @@ contract SealedBidAuction is ISealedBidAuction {
     }
 
 }
-
