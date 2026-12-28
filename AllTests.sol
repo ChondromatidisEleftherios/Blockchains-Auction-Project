@@ -27,48 +27,48 @@ contract AllTests {
     _;                                // now run the test
     }
 
-    function rejectAuctionCreationBySomeoneOtherThanTheOwner() public createSealedBidAuction{
+    function t001_rejectAuctionCreationBySomeoneOtherThanTheOwner() public createSealedBidAuction{
         require(!asUser(bob, 0, start(1000, 60, 60, 60)), "Only the owner can start an auction!");
     }
 
-    function rejectStartingAuctionWithZeroStartingBid() public createSealedBidAuction{
+    function t002_rejectStartingAuctionWithZeroStartingBid() public createSealedBidAuction{
         require(!asOwner(0, start(0, 60, 60, 60)), "Cannot start auction with zero starting bid!");
     }
 
-    function rejectStartingTwoAuctionsAtTheSameTime() public createSealedBidAuction{
+    function t003_rejectStartingTwoAuctionsAtTheSameTime() public createSealedBidAuction{
         asOwner(0, start(100, 60, 60, 60));
         require(!asOwner(0, start(300, 60, 60, 60)), "Cannot start two auctions at the same time!");
     }
 
-    function rejectOwnerCommitment() public payable createSealedBidAuction{
+    function t004_rejectOwnerCommitment() public payable createSealedBidAuction{
         require(msg.value == 100, "send 100 wei");
         asOwner(0, start(100, 30, 30, 60));
         require(!asOwner(100, commit(User((address(this))), 200)), "Owner cannot commit!");
     }
 
-    function acceptUserCommitment() public payable createSealedBidAuction{
+    function t005_acceptUserCommitment() public payable createSealedBidAuction{
         require(msg.value == 100, "send 100 wei");
         asOwner(0, start(100, 60, 60, 60));
         require(asUser(alice, 100, commit(alice, 200)), "Users can commit!");
     }
 
-    function rejectBiddingBeforeBiddingPhase() public payable createSealedBidAuction{
+    function t006_rejectBiddingBeforeBiddingPhase() public payable createSealedBidAuction{
         require(msg.value == 100, "send 100 wei");
         require(!asUser(alice, 100, commit(alice, 200)), "Cannot commit before bidding phase has started!");
     }
 
-    function rejectRevealBeforeRevealPhase() public payable createSealedBidAuction{
+    function t007_rejectRevealBeforeRevealPhase() public payable createSealedBidAuction{
         require(msg.value == 100, "send 100 wei");
         asOwner(0, start(100, 60, 60, 60));
         asUser(alice, 100, commit(alice, 200));
         require(!asUser(alice, 0, reveal(200)), "Cannot reveal before reveal phase has started!");
     }
 
-    function rejectRevealBeforeBiddingPhase() public createSealedBidAuction{
+    function t008_rejectRevealBeforeBiddingPhase() public createSealedBidAuction{
         require(!asUser(alice, 0, reveal(200)), "Cannot reveal before reveal phase has started!");
     }
 
-    function revealPhaseSetUp() public payable createSealedBidAuction{
+    function t009_revealPhaseSetUp() public payable createSealedBidAuction{
         require(msg.value == 500, "send 100 wei");
         asOwner(0, start(100, 5, 40, 60));
         require(asUser(alice, 100, commit(alice, 200)), "");
@@ -78,52 +78,54 @@ contract AllTests {
         require(asUser(carol, 100, commit(carol, 199)), "");
     }
 
-    function rejectRevealByUserThatDidntBid() public {
+    function t010_rejectRevealByUserThatDidntBid() public {
         require(!asUser(eric, 0, reveal(199)), "Cannot reveal if user did not commit!");
     }
 
-    function rejectlateCommit() public payable {
+    function t011_rejectLateCommit() public payable {
         require(!asUser(eric, 100, commit(eric, 850)), "Cannot commit past the bidding deadline!");
     }
 
-    function rejectRevealWithWrongHash() public {
+    function t012_rejectRevealWithWrongHash() public {
         require(!asUser(dave, 0, reveal(10000)), "You cannot reveal more that you commited!");
     }
 
-    function rejectDoubleReveal() public {
+    function t013_rejectDoubleReveal() public {
         require(asUser(dave, 0, reveal(200)), "");
         require(!asUser(dave, 0, reveal(200)), "Same user cannot reveal twice!");
     }
 
-    function rejectRevealThatHasTotalAmountLessThanStartingBid() public {
+    function t014_rejectRevealThatHasTotalAmountLessThanStartingBid() public {
          require(!asUser(bob, 0, reveal(90)), "Amount should be equal or greater than starting bid!!");
     }
 
-    function rejectStartingNewAuctionWhilePreviousOneIsRunning() public{
-        require(!asOwner(0, start(300, 60, 60, 60)), "Cannot start auction while previous one is running!");
-    }
-
-    function acceptReveals() public {
+    function t015_acceptReveals() public {
         require(asUser(carol, 0, reveal(199)), "");
         require(asUser(alice, 0, reveal(200)), "");
     }
 
-    function hideWinnerFromUsersBeforeFinalized() public view{
+    function t016_rejectStartingNewAuctionWhilePreviousOneIsRunning() public{
+        require(!asOwner(0, start(300, 60, 60, 60)), "Cannot start auction while previous one is running!");
+    }
+
+    function t017_hideWinnerFromUsersBeforeFinalized() public view{
         (,,,,address winner, uint256 winningBid,) = getAuction(1);
         require(winner == address(0), "winner is hidden");
         require(winningBid == 0, "winningBid is hidden");
     }
 
-    function rejectEarlyFinalizeCall() public {
-        require(!asUser(bob, 0, finalizeCall()), "Cannot call finalize until revealDeadline is reached!");
+    function t018_rejectEarlyFinalizeCall() public {
+        require(!asUser(bob, 0, finalizeCall()), "Cannot call finalize until reveal deadline is reached!");
     }
 
-    function checkWinnerAndWinningBidValidity() public{
-        require(asUser(bob, 0, finalizeCall()), "");
+    function t019_checkWinnerAndWinningBidValidity() public{
+        require(asUser(bob, 0, finalizeCall()), "AAAAAAAA");
         (,,,,address winner, uint256 winningBid,) = getAuction(1);
-        require(winner == address(alice), "");
-        require(winningBid == 200, "");
+        require(winner == address(alice), "Winner is Alice!");
+        require(winningBid == 200, "Winning Bid is 200!");
     }
+
+
 
 
     function asUser(User user, uint256 value, bytes memory data) private returns (bool) {
