@@ -91,6 +91,7 @@ contract SealedBidAuction is ISealedBidAuction {
         auction.startTime = block.timestamp;
         auction.biddingDeadline = auction.startTime + auction.biddingDuration;
         auction.revealDeadline = auction.biddingDeadline + auction.revealDuration;
+        auction.finalizeIsCalled = false;
     }
 
     function commitBid(bytes32 commitment) external payable{
@@ -172,7 +173,6 @@ contract SealedBidAuction is ISealedBidAuction {
 
     function finalize() external{
         Auction storage currentAuction = getCurrentAuction();
-        //Γιάννη κάνε και τους άλλους ελέγχους που λέει η εκφώνηση
 
         if ((block.timestamp < currentAuction.revealDeadline)){
             revert();
@@ -204,8 +204,17 @@ contract SealedBidAuction is ISealedBidAuction {
         uint256 winningBid,
         Phase phase
     ){
-        //ΘΑ ΤΟ ΚΑΝΩ ΕΓΩ ΓΙΑΝΝΗ!!!
-        //TODO: Να βαλω συνθηκη ωστε να μη μπορει κανενας να δει τον winner ΠΡΙΝ να κληθει η finalized (μεχρι να γινει αυτο, θα γυρναει 0 στον winner και το winningBid)
+        Auction storage auction;
+        if ((id > auctionsList.length) || (id == 0)){
+            revert();
+        }
+
+       auction = auctionsList[id - 1];
+        
+        if (!auction.finalizeIsCalled){
+             return (auction.startingBid, auction.biddingDeadline, auction.revealDeadline, 100, address(0), 0, auction.phase);
+        }
+        return (auction.startingBid, auction.biddingDeadline, auction.revealDeadline, 100, auction.winnerAddress, auction.winningBid, auction.phase);
     }
 
     function getLastAuctionId() private view returns(uint256){
